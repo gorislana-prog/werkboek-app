@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Werkboek – dagelijkse les</title>
+<meta name="claude:search" content="Een persoonlijke oefen-app om elke dag één werkboekles van Een cursus in wonderen te volgen. Je houdt je les bij, schrijft de centrale gedachte en notities op, gebruikt een meditatietimer met belgeluid en stelt wekkers en uurlijkse herinneringen in. Rustig paars en wit ontwerp met een voortgangsraster van 365 lessen. Ook bekend als lestracker, ACIM-werkboekbegeleider of meditatietimer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15121f);--ink:light-dark(#1d1830,#ece8f7);--mute:light-dark(#625b78,#a59fbd);--deep:light-dark(#2e2560,#231c49);--on:#f4f0ff;--acc:#ff9f7a;--line:light-dark(#e5e0f2,#2f2945);--card:light-dark(#f6f3fd,#1d1830);--done:light-dark(#6b58d6,#8f7ff0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,.serif{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+button,input,textarea,select{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#2a1408;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink)}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+.hide{display:none!important}
+small,.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hero{background:var(--deep);color:var(--on);padding:26px 0 30px}
+#hero .top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;opacity:.85}
+#hero h1{font-size:clamp(40px,11vw,64px);margin-top:14px}
+#phase{color:var(--acc);font-size:15px;margin-top:6px}
+#idea{font-family:Fraunces,Georgia,serif;font-size:clamp(22px,5.4vw,30px);line-height:1.25;margin:18px 0 6px;min-height:1.3em}
+#idea.empty{opacity:.55;font-style:italic;font-size:18px;font-family:Inter,sans-serif}
+#hero .nav{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+#hero .nav button{background:transparent;color:var(--on);border-color:#ffffff40}
+#hero .nav button.pri{background:var(--acc);color:#2a1408;border-color:var(--acc)}
+#bar{height:6px;background:#ffffff22;border-radius:6px;margin-top:22px;overflow:hidden}
+#bar i{display:block;height:100%;background:var(--acc);width:0}
+#msg{margin-top:10px;font-size:14px;min-height:1.2em}
+</style>
+<header id="hero">
+ <div class="wrap">
+  <div class="top"><span>Werkboek · dagelijkse les</span><span id="stat"></span></div>
+  <h1 id="lesTitle">Les 1</h1>
+  <div id="phase"></div>
+  <p id="idea" class="empty">Schrijf hieronder de centrale gedachte van deze les uit je boek over.</p>
+  <div class="nav">
+   <button id="prev" aria-label="Vorige les">‹ Vorige</button>
+   <button id="next" aria-label="Volgende les">Volgende ›</button>
+   <button id="markDone" class="pri">Les voltooid</button>
+  </div>
+  <div id="bar"><i></i></div>
+  <div id="msg"></div>
+ </div>
+</header>
+
+<style>
+section{padding:24px 0;border-bottom:1px solid var(--line)}
+section h2{font-size:26px;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.counter{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:14px 16px;margin-top:12px}
+.counter b{font-family:Fraunces,serif;font-size:34px;color:var(--done)}
+label{display:block;font-weight:500;margin:14px 0 6px}
+</style>
+<main>
+<div id="tab-vandaag">
+ <section><div class="wrap">
+  <h2>Vandaag oefenen</h2>
+  <label for="ideaIn">Centrale gedachte van de les</label>
+  <textarea id="ideaIn" rows="2" placeholder="Neem de zin over uit je werkboek"></textarea>
+  <label for="planIn">Wat vraagt de les? (bv. 2× 5 minuten, en elk uur kort herhalen)</label>
+  <input id="planIn" placeholder="Oefenschema uit het boek">
+  <div class="counter">
+   <b id="cnt">0</b>
+   <div style="flex:1">Keer geoefend vandaag<br><small id="cntLast">Nog niet</small></div>
+   <button id="cntMin" aria-label="Eén minder">−</button>
+   <button id="cntPlus" class="pri">+ Geoefend</button>
+  </div>
+  <label for="noteIn">Notities bij deze les</label>
+  <textarea id="noteIn" rows="4" placeholder="Wat viel je op? Wat kwam er op?"></textarea>
+  <small id="saved"></small>
+ </div></section>
+</div>
+
+<style>
+#ring{position:relative;width:min(270px,72vw);aspect-ratio:1;margin:8px auto 18px}
+#ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+#ring circle{fill:none;stroke-width:10}
+#tTime{position:absolute;inset:0;display:grid;place-items:center;font-family:Fraunces,serif;font-size:clamp(44px,13vw,60px)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chips button.on{background:var(--deep);color:var(--on);border-color:var(--deep)}
+</style>
+<div id="tab-timer" class="hide">
+ <section><div class="wrap">
+  <h2>Meditatietimer</h2>
+  <p class="mute" style="margin-top:0">Een zachte bel klinkt aan het eind. Het scherm blijft aan. Ga je uit de app, dan krijg je een melding als de tijd om is.</p>
+  <div id="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="var(--line)"/><circle id="arc" cx="60" cy="60" r="52" stroke="var(--done)" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg><div id="tTime">5:00</div></div>
+  <div class="chips" id="presets"></div>
+  <div class="row" style="justify-content:center;margin-top:14px">
+   <input id="tCustom" type="number" min="1" max="180" inputmode="numeric" placeholder="min" style="width:90px" aria-label="Eigen aantal minuten">
+   <button id="tSet">Instellen</button>
+  </div>
+  <div class="row" style="justify-content:center;margin-top:14px">
+   <button id="tStart" class="pri" style="min-width:130px">Start</button>
+   <button id="tReset">Opnieuw</button>
+  </div>
+  <label class="row" style="justify-content:center;font-weight:400"><input type="checkbox" id="tHalf" style="width:auto"> Bel ook halverwege</label>
+ </div></section>
+</div>
+
+<style>
+.alarm{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.alarm .t{font-family:Fraunces,serif;font-size:30px;width:4.2ch}
+.alarm .l{flex:1}
+.sw{width:52px;height:30px;min-height:30px;border-radius:30px;padding:0;position:relative;background:var(--line)}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--done)}.sw.on::after{left:25px}
+.note{background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;margin-top:14px}
+</style>
+<div id="tab-wekkers" class="hide">
+ <section><div class="wrap">
+  <h2>Wekkers</h2>
+  <div id="alarms"></div>
+  <div class="row" style="margin-top:14px">
+   <input id="aTime" type="time" value="07:30" style="width:130px" aria-label="Tijd">
+   <input id="aLabel" placeholder="Bv. ochtendoefening" style="flex:1;min-width:150px" aria-label="Omschrijving">
+   <button id="aAdd" class="pri">Toevoegen</button>
+  </div>
+ </div></section>
+ <section><div class="wrap">
+  <h2>Herinnering doorheen de dag</h2>
+  <p class="mute" style="margin-top:0">Veel lessen vragen om de gedachte regelmatig te herhalen. De app laat dan een korte bel horen en toont de gedachte.</p>
+  <div class="row"><button class="sw" id="hOn" aria-label="Herinnering aan of uit"></button><span>Elke</span>
+   <select id="hEvery" style="min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px">
+    <option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>uur</option><option value="120">2 uur</option></select></div>
+  <div class="row" style="margin-top:10px"><span>van</span><input id="hFrom" type="time" value="08:00" style="width:120px" aria-label="Vanaf"><span>tot</span><input id="hTo" type="time" value="21:00" style="width:120px" aria-label="Tot"></div>
+  <button id="testBell" style="margin-top:14px">Bel testen</button>
+  <div class="note" id="aNote">Wekkers en herinneringen komen als melding met geluid, ook als de app dicht is. Sta meldingen toe als je telefoon erom vraagt.</div>
+ </div></section>
+</div>
+
+<style>
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:4px}
+#grid button{min-height:30px;height:30px;padding:0;font-size:11px;border-radius:6px;border:0;background:var(--card);color:var(--mute)}
+#grid button.d{background:var(--done);color:#fff}
+#grid button.c{outline:2px solid var(--acc)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.figs div{background:var(--card);border-radius:14px;padding:12px}
+.figs b{display:block;font-family:Fraunces,serif;font-size:30px}
+</style>
+<div id="tab-voortgang" class="hide">
+ <section><div class="wrap">
+  <h2>Voortgang</h2>
+  <div class="figs"><div><b id="fDone">0</b><small>lessen voltooid</small></div><div><b id="fStreak">0</b><small>dagen op rij</small></div><div><b id="fLeft">365</b><small>te gaan</small></div></div>
+  <div id="grid"></div>
+  <p class="mute" style="font-size:14px">Tik op een les om ernaartoe te gaan.</p>
+ </div></section>
+ <section><div class="wrap">
+  <h2>Reservekopie</h2>
+  <p class="mute" style="margin-top:0">Je voortgang wordt bewaard op deze telefoon. Kopieer af en toe de reservekopie, bv. naar een notitie, voor als je van toestel wisselt.</p>
+  <div class="row"><button id="bCopy">Reservekopie kopiëren</button><button id="bShowImp">Terugzetten</button></div>
+  <div id="imp" class="hide"><textarea id="impIn" rows="4" placeholder="Plak hier je reservekopie" style="margin-top:10px"></textarea><button id="bImp" class="pri" style="margin-top:8px">Terugzetten</button></div>
+  <small id="bMsg"></small>
+ </div></section>
+</div>
+</main>
+
+<style>
+#tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+#tabs button{border:0;background:none;font-size:14px;color:var(--mute)}
+#tabs button.on{color:var(--ink);font-weight:600;background:var(--card)}
+#ringing{position:fixed;inset:0;background:var(--deep);color:var(--on);display:grid;place-items:center;text-align:center;padding:24px;z-index:9}
+#ringing h2{font-size:36px}#ringing p{font-family:Fraunces,serif;font-size:24px;max-width:30ch;margin:18px auto}
+</style>
+<nav id="tabs">
+ <button data-t="vandaag" class="on">Vandaag</button><button data-t="timer">Timer</button><button data-t="wekkers">Wekkers</button><button data-t="voortgang">Voortgang</button>
+</nav>
+<div id="ringing" class="hide"><div><div id="rWhat" class="mute" style="color:var(--acc)"></div><h2 id="rTitle">Tijd om te oefenen</h2><p id="rIdea"></p><button id="rStop" class="pri" style="min-width:160px">Gedaan</button> <button id="rSnooze" style="background:transparent;color:var(--on);border-color:#ffffff50">Over 10 min</button></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const KEY='acim-werkboek-v1';
+const blank=()=>({cur:1,done:{},ideas:{},plans:{},notes:{},count:{},alarms:[{id:1,time:'07:30',label:'Ochtendoefening',on:true},{id:2,time:'21:30',label:'Avondoefening',on:true}],hourly:{on:false,every:60,from:'08:00',to:'21:00'},half:false,updated:0});
+let S=blank();
+try{const l=localStorage.getItem(KEY);if(l)S=Object.assign(blank(),JSON.parse(l))}catch(e){}
+
+/* opslag: lokaal + account (db) */
+let saveT;const NA=window.Android||null;
+function syncNative(){if(!NA)return;try{NA.setSchedule(JSON.stringify({alarms:S.alarms,hourly:S.hourly,les:S.cur,idea:S.ideas[S.cur]||''}))}catch(e){}}
+function persist(){
+ S.updated=Date.now();
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ clearTimeout(saveT);saveT=setTimeout(syncNative,500);
+ $('saved').textContent='Bewaard';
+}
+
+
+/* lesstructuur */
+function phase(n){
+ const P=[[1,50,'Deel I · nieuwe manier van zien'],[51,60,'Herhaling I'],[61,80,'Deel I'],[81,90,'Herhaling II'],[91,110,'Deel I'],[111,140,'Herhaling III'],[141,150,'Herhaling IV'],[151,170,'Deel I'],[171,180,'Herhaling V'],[181,200,'Inleiding op lessen 181–200'],[201,220,'Herhaling VI'],[221,360,'Deel II · stille oefening'],[361,365,'Slotlessen']];
+ const p=P.find(x=>n>=x[0]&&n<=x[1]);
+ return p?p[2]+(p[0]!==p[1]?' ('+p[0]+'–'+p[1]+')':''):'';
+}
+
+/* audio */
+let AC=null;
+function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function bell(times=1){
+ const a=ac();if(!a)return;
+ for(let k=0;k<times;k++){
+  const t0=a.currentTime+k*2.2;
+  [528,792,1056].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.25/(i+1),t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+3.5);o.connect(g).connect(a.destination);o.start(t0);o.stop(t0+3.6)});
+ }
+ try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+}
+document.addEventListener('click',ac,{once:true});
+
+/* tabs */
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+ ['vandaag','timer','wekkers','voortgang'].forEach(t=>$('tab-'+t).classList.toggle('hide',t!==b.dataset.t));
+ window.scrollTo(0,0);
+});
+
+/* vandaag */
+function streak(){
+ const days=new Set(Object.values(S.done));let n=0;const d=new Date();
+ if(!days.has(today()))d.setDate(d.getDate()-1);
+ for(;;){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(days.has(k)){n++;d.setDate(d.getDate()-1)}else break}
+ return n;
+}
+function render(){
+ const n=S.cur,done=Object.keys(S.done).length;
+ $('lesTitle').textContent=n>365?'Werkboek voltooid':'Les '+n;
+ $('phase').textContent=phase(n);
+ const idea=S.ideas[n]||'';
+ $('idea').textContent=idea||'Schrijf hieronder de centrale gedachte van deze les uit je boek over.';
+ $('idea').classList.toggle('empty',!idea);
+ $('stat').textContent=done+' / 365';
+ $('bar').firstElementChild.style.width=(done/365*100)+'%';
+ const isDone=!!S.done[n];
+ $('markDone').textContent=isDone?'Voltooid ✓':'Les voltooid';
+ if(document.activeElement!==$('ideaIn'))$('ideaIn').value=idea;
+ if(document.activeElement!==$('planIn'))$('planIn').value=S.plans[n]||'';
+ if(document.activeElement!==$('noteIn'))$('noteIn').value=S.notes[n]||'';
+ const c=S.count[today()]||{n:0};
+ $('cnt').textContent=c.n;$('cntLast').textContent=c.last?'Laatst om '+c.last:'Nog niet';
+ $('fDone').textContent=done;$('fLeft').textContent=365-done;$('fStreak').textContent=streak();
+ $('grid').innerHTML=Array.from({length:365},(_,i)=>`<button data-n="${i+1}" class="${S.done[i+1]?'d':''} ${i+1===n?'c':''}" aria-label="Les ${i+1}">${i+1}</button>`).join('');
+}
+$('prev').onclick=()=>{if(S.cur>1){S.cur--;persist();render();$('msg').textContent=''}};
+$('next').onclick=()=>{if(S.cur<365){S.cur++;persist();render();$('msg').textContent=''}};
+$('markDone').onclick=()=>{
+ const n=S.cur;
+ if(S.done[n]){delete S.done[n];$('msg').textContent='Les '+n+' weer op niet voltooid gezet.';persist();render();return}
+ const already=Object.entries(S.done).some(([k,d])=>d===today()&&+k!==n);
+ S.done[n]=today();
+ if(n<365)S.cur=n+1;
+ $('msg').textContent=already?'Let op: je deed vandaag al een les. Het werkboek vraagt niet meer dan één les per dag.':'Mooi. Morgen wacht les '+(n+1)+'.';
+ persist();render();bell(1);
+};
+$('ideaIn').oninput=e=>{S.ideas[S.cur]=e.target.value;persist();const v=e.target.value;$('idea').textContent=v||'Schrijf hieronder de centrale gedachte van deze les uit je boek over.';$('idea').classList.toggle('empty',!v)};
+$('planIn').oninput=e=>{S.plans[S.cur]=e.target.value;persist()};
+$('noteIn').oninput=e=>{S.notes[S.cur]=e.target.value;persist()};
+const hm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+$('cntPlus').onclick=()=>{const c=S.count[today()]||{n:0};c.n++;c.last=hm();S.count[today()]=c;persist();render()};
+$('cntMin').onclick=()=>{const c=S.count[today()];if(c&&c.n>0){c.n--;persist();render()}};
+$('grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.cur=+b.dataset.n;persist();render();document.querySelector('#tabs button[data-t=vandaag]').click()};
+
+/* timer */
+let tTotal=300,tEnd=0,tLeft=300,tRun=false,tHalfDone=false,lock=null;
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const PRE=[1,2,5,10,15,20,30];
+function drawPre(){$('presets').innerHTML=PRE.map(m=>`<button data-m="${m}" class="${tTotal===m*60?'on':''}">${m} min</button>`).join('')}
+function tShow(){$('tTime').textContent=fmt(Math.ceil(tLeft));$('arc').style.strokeDashoffset=326.7*(1-tLeft/tTotal)}
+function tSetMin(m){if(tRun)return;tTotal=tLeft=m*60;tHalfDone=false;drawPre();tShow()}
+$('presets').onclick=e=>{const b=e.target.closest('button');if(b)tSetMin(+b.dataset.m)};
+$('tSet').onclick=()=>{const m=+$('tCustom').value;if(m>0&&m<=180)tSetMin(m)};
+$('tHalf').onchange=e=>{S.half=e.target.checked;persist()};
+async function wake(on){if(NA){try{NA.keepAwake(!!on)}catch(e){}return}try{if(on&&navigator.wakeLock)lock=await navigator.wakeLock.request('screen');else if(lock){lock.release();lock=null}}catch(e){}}
+$('tStart').onclick=()=>{
+ ac();
+ if(tRun){NA&&NA.cancelTimer();tRun=false;tLeft=(tEnd-Date.now())/1000;$('tStart').textContent='Verder';wake(false);return}
+ if(tLeft<=0)tLeft=tTotal;
+ tEnd=Date.now()+tLeft*1000;tRun=true;$('tStart').textContent='Pauze';bell(1);wake(true);
+};
+$('tReset').onclick=()=>{NA&&NA.cancelTimer();tRun=false;tLeft=tTotal;tHalfDone=false;$('tStart').textContent='Start';wake(false);tShow()};
+document.addEventListener('visibilitychange',()=>{if(!NA)return;if(document.hidden&&tRun)NA.startTimer(Math.max(1,Math.round((tEnd-Date.now())/1000)));else NA.cancelTimer()});
+setInterval(()=>{
+ if(!tRun)return;
+ tLeft=Math.max(0,(tEnd-Date.now())/1000);
+ if(S.half&&!tHalfDone&&tLeft<=tTotal/2){tHalfDone=true;bell(1)}
+ if(tLeft<=0){tRun=false;$('tStart').textContent='Start';bell(3);wake(false);tHalfDone=false}
+ tShow();
+},250);
+
+/* wekkers */
+function renderAlarms(){
+ $('alarms').innerHTML=S.alarms.length?S.alarms.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(a=>`<div class="alarm"><span class="t">${esc(a.time)}</span><span class="l">${esc(a.label||'Oefenen')}</span><button class="sw ${a.on?'on':''}" data-sw="${a.id}" aria-label="Aan of uit"></button><button data-del="${a.id}" aria-label="Verwijderen">✕</button></div>`).join(''):'<p class="mute">Nog geen wekkers.</p>';
+ $('hOn').classList.toggle('on',S.hourly.on);$('hEvery').value=S.hourly.every;$('hFrom').value=S.hourly.from;$('hTo').value=S.hourly.to;$('tHalf').checked=!!S.half;
+}
+$('alarms').onclick=e=>{const s=e.target.closest('[data-sw]'),d=e.target.closest('[data-del]');
+ if(s){const a=S.alarms.find(x=>x.id==s.dataset.sw);a.on=!a.on}
+ if(d){S.alarms=S.alarms.filter(x=>x.id!=d.dataset.del)}
+ persist();renderAlarms()};
+$('aAdd').onclick=()=>{const t=$('aTime').value;if(!t)return;ac();S.alarms.push({id:Date.now(),time:t,label:$('aLabel').value.trim(),on:true});$('aLabel').value='';persist();renderAlarms()};
+$('hOn').onclick=()=>{ac();S.hourly.on=!S.hourly.on;persist();renderAlarms()};
+$('hEvery').onchange=e=>{S.hourly.every=+e.target.value;persist()};
+$('hFrom').onchange=e=>{S.hourly.from=e.target.value;persist()};
+$('hTo').onchange=e=>{S.hourly.to=e.target.value;persist()};
+$('testBell').onclick=()=>bell(1);
+
+let rInt=null,fired={},snoozeAt=0;
+function ring(what,title,loop){
+ $('rWhat').textContent=what;$('rTitle').textContent=title;
+ $('rIdea').textContent=S.ideas[S.cur]||('Les '+S.cur);
+ $('ringing').classList.remove('hide');
+ bell(loop?2:1);clearInterval(rInt);
+ if(loop)rInt=setInterval(()=>bell(2),6000);
+}
+$('rStop').onclick=()=>{clearInterval(rInt);$('ringing').classList.add('hide')};
+$('rSnooze').onclick=()=>{clearInterval(rInt);$('ringing').classList.add('hide');snoozeAt=Date.now()+600000};
+if(!NA)setInterval(()=>{
+ const t=hm(),d=today(),now=new Date();
+ S.alarms.forEach(a=>{const k=d+a.id;if(a.on&&a.time===t&&!fired[k]){fired[k]=1;ring(a.time,a.label||'Tijd om te oefenen',true)}});
+ if(snoozeAt&&Date.now()>=snoozeAt){snoozeAt=0;ring('Uitgesteld','Tijd om te oefenen',true)}
+ const h=S.hourly;
+ if(h.on&&t>=h.from&&t<=h.to){const mins=now.getHours()*60+now.getMinutes();const k='h'+d+mins;if(mins%h.every===0&&!fired[k]){fired[k]=1;ring('Herinnering','Herhaal de gedachte van vandaag',false)}}
+},10000);
+
+/* reservekopie */
+$('bCopy').onclick=async()=>{try{if(NA)NA.copy(JSON.stringify(S));else await navigator.clipboard.writeText(JSON.stringify(S));$('bMsg').textContent='Gekopieerd. Bewaar het bv. in een notitie.'}catch(e){$('bMsg').textContent='Kopiëren lukte niet in deze weergave.'}};
+$('bShowImp').onclick=()=>$('imp').classList.toggle('hide');
+$('bImp').onclick=()=>{try{const r=JSON.parse($('impIn').value);if(typeof r.cur!=='number')throw 0;S=Object.assign(blank(),r);persist();render();renderAlarms();$('bMsg').textContent='Teruggezet.'}catch(e){$('bMsg').textContent='Dit lijkt geen geldige reservekopie.'}};
+
+drawPre();tShow();render();renderAlarms();syncNative();
+}
+</script>
+</body>
+</html>
