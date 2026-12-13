@@ -63,6 +63,17 @@ section h2{font-size:26px;margin-bottom:12px}
 .counter{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:14px 16px;margin-top:12px}
 .counter b{font-family:Fraunces,serif;font-size:34px;color:var(--done)}
 label{display:block;font-weight:500;margin:14px 0 6px}
+details summary{font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+";margin-left:auto;font-family:Inter,sans-serif;color:var(--done)}
+details[open] summary::after{content:"−"}
+#moreBody h3{font-size:15px;margin:18px 0 4px;color:var(--done)}
+#moreBody p{margin:4px 0}
+.rev{background:var(--card);border-radius:12px;padding:10px 12px;margin:6px 0}
+.rev button{min-height:36px;margin-top:6px;font-size:14px}
+.links{display:grid;gap:8px;margin-top:6px}
+.links a{display:flex;align-items:center;min-height:48px;padding:0 14px;border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;border:1px solid var(--line)}
+.links a::after{content:"↗";margin-left:auto;color:var(--mute)}
 </style>
 <main>
 <div id="tab-vandaag">
@@ -81,6 +92,9 @@ label{display:block;font-weight:500;margin:14px 0 6px}
   <label for="noteIn">Notities bij deze les</label>
   <textarea id="noteIn" rows="4" placeholder="Wat viel je op? Wat kwam er op?"></textarea>
   <small id="saved"></small>
+ </div></section>
+ <section><div class="wrap">
+  <details id="more"><summary>Meer over deze les</summary><div id="moreBody"></div></details>
  </div></section>
 </div>
 
@@ -202,9 +216,40 @@ function persist(){
 
 /* lesstructuur */
 function phase(n){
- const P=[[1,50,'Deel I · nieuwe manier van zien'],[51,60,'Herhaling I'],[61,80,'Deel I'],[81,90,'Herhaling II'],[91,110,'Deel I'],[111,140,'Herhaling III'],[141,150,'Herhaling IV'],[151,170,'Deel I'],[171,180,'Herhaling V'],[181,200,'Inleiding op lessen 181–200'],[201,220,'Herhaling VI'],[221,360,'Deel II · stille oefening'],[361,365,'Slotlessen']];
+ const P=[[1,50,'Deel I · nieuwe manier van zien'],[51,60,'Herhaling I'],[61,80,'Deel I'],[81,90,'Herhaling II'],[91,110,'Deel I'],[111,120,'Herhaling III'],[121,140,'Deel I'],[141,150,'Herhaling IV'],[151,170,'Deel I'],[171,180,'Herhaling V'],[181,200,'Inleiding op lessen 181–200'],[201,220,'Herhaling VI'],[221,360,'Deel II · stille oefening'],[361,365,'Slotlessen']];
  const p=P.find(x=>n>=x[0]&&n<=x[1]);
  return p?p[2]+(p[0]!==p[1]?' ('+p[0]+'–'+p[1]+')':''):'';
+}
+
+/* meer over de les */
+const THEMES=['Wat is vergeving?','Wat is verlossing?','Wat is de wereld?','Wat is zonde?','Wat is het lichaam?','Wat is de Christus?','Wat is de Heilige Geest?','Wat is de werkelijke wereld?','Wat is de wederkomst?','Wat is het Laatste Oordeel?','Wat is de schepping?','Wat is het ego?','Wat is een wonder?','Wat ben ik?'];
+function reviewOf(n){
+ const R=[[51,60,1,5],[81,90,61,2],[111,120,91,2],[141,150,121,2],[171,180,151,2],[201,220,181,1]];
+ const r=R.find(x=>n>=x[0]&&n<=x[1]);if(!r)return null;
+ const a=r[2]+(n-r[0])*r[3];return Array.from({length:r[3]},(_,i)=>a+i);
+}
+function tip(n){
+ if(n<=50)return 'Korte, ontspannen oefenmomenten van een paar minuten, een paar keer per dag. Pas de gedachte toe op wat je toevallig ziet of denkt, zonder te kiezen of iets over te slaan.';
+ if(reviewOf(n))return n>=201?'Een herhalingsdag: je neemt één eerdere les opnieuw, met een vaste centrale gedachte voor de hele reeks. Neem er \'s ochtends en \'s avonds rustig tijd voor en herhaal kort doorheen de dag.':'Een herhalingsdag: je neemt eerdere lessen opnieuw door. Lees ze \'s ochtends en \'s avonds rustig en herinner je ze kort doorheen de dag.';
+ if(n<=200&&n>=181)return 'Deze reeks gaat over het ervaren van stilte en vrede. Begin de dag met openheid en laat elke oefening een moment van rust zijn.';
+ if(n<=220)return 'Herhaling met een vaste centrale gedachte. Oefen \'s ochtends en \'s avonds en herhaal kort doorheen de dag.';
+ if(n<=360)return 'In Deel II is oefenen vooral stil zijn. Begin en eindig de dag met tijd in stilte bij de gedachte en het gebed, en herhaal de gedachte elk uur. Lees bij het begin van elke reeks van tien lessen het stukje dat de vraag van die reeks behandelt.';
+ if(n<=365)return 'De slotlessen: elke dag dezelfde slotgedachte. Daarna volgt de epiloog in je boek.';
+ return '';
+}
+function moreHTML(n){
+ if(n>365)return '<p>Je hebt het werkboek doorlopen.</p>';
+ let h='<h3>'+esc(phase(n))+'</h3><p>'+esc(tip(n))+'</p>';
+ if(n>=221&&n<=360){const t=Math.floor((n-221)/10);h+='<h3>Thema van deze reeks</h3><p>'+esc(THEMES[t])+' (lessen '+(221+t*10)+'–'+(230+t*10)+')</p>'}
+ const rv=reviewOf(n);
+ if(rv){h+='<h3>Deze dag herhaal je</h3>'+rv.map(k=>'<div class="rev"><b>Les '+k+'</b><br>'+(S.ideas[k]?esc(S.ideas[k]):'<small>Nog geen gedachte genoteerd bij deze les.</small>')+(S.notes[k]?'<br><small>Je notitie: '+esc(S.notes[k].slice(0,160))+(S.notes[k].length>160?'…':'')+'</small>':'')+'</div>').join('')}
+ h+='<p class="mute" style="font-size:14px;margin-top:10px">Volg altijd de aanwijzingen in je boek; deze tips zijn een samenvatting in eigen woorden.</p>';
+ const q=s=>encodeURIComponent(s);
+ h+='<h3>Video\'s en uitleg over les '+n+'</h3><div class="links">'
+  +'<a href="https://www.youtube.com/results?search_query='+q('Een cursus in wonderen les '+n)+'" target="_blank" rel="noopener">YouTube in het Nederlands</a>'
+  +'<a href="https://www.youtube.com/results?search_query='+q('A Course in Miracles lesson '+n)+'" target="_blank" rel="noopener">YouTube in het Engels</a>'
+  +'<a href="https://www.google.com/search?q='+q('Een cursus in wonderen werkboek les '+n)+'" target="_blank" rel="noopener">Zoeken op het web</a></div>';
+ return h;
 }
 
 /* audio */
@@ -251,6 +296,7 @@ function render(){
  const c=S.count[today()]||{n:0};
  $('cnt').textContent=c.n;$('cntLast').textContent=c.last?'Laatst om '+c.last:'Nog niet';
  $('fDone').textContent=done;$('fLeft').textContent=365-done;$('fStreak').textContent=streak();
+ $('moreBody').innerHTML=moreHTML(n);
  $('grid').innerHTML=Array.from({length:365},(_,i)=>`<button data-n="${i+1}" class="${S.done[i+1]?'d':''} ${i+1===n?'c':''}" aria-label="Les ${i+1}">${i+1}</button>`).join('');
 }
 $('prev').onclick=()=>{if(S.cur>1){S.cur--;persist();render();$('msg').textContent=''}};
