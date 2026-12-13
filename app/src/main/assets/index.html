@@ -36,6 +36,7 @@ small,.mute{color:var(--mute)}
 #hero .nav{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
 #hero .nav button{background:transparent;color:var(--on);border-color:#ffffff40}
 #hero .nav button.pri{background:var(--acc);color:#2a1408;border-color:var(--acc)}
+#hero .read{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;border-radius:12px;background:#ffffff1a;color:var(--on);text-decoration:none;font-weight:600}
 #bar{height:6px;background:#ffffff22;border-radius:6px;margin-top:22px;overflow:hidden}
 #bar i{display:block;height:100%;background:var(--acc);width:0}
 #msg{margin-top:10px;font-size:14px;min-height:1.2em}
@@ -51,6 +52,7 @@ small,.mute{color:var(--mute)}
    <button id="next" aria-label="Volgende les">Volgende ›</button>
    <button id="markDone" class="pri">Les voltooid</button>
   </div>
+  <a id="readLink" class="read" href="https://lessen.acim.org/nl/chapters/lesson-1" target="_blank" rel="noopener">Lees de les op lessen.acim.org</a>
   <div id="bar"><i></i></div>
   <div id="msg"></div>
  </div>
@@ -240,11 +242,12 @@ function tip(n){
 function moreHTML(n){
  if(n>365)return '<p>Je hebt het werkboek doorlopen.</p>';
  let h='<h3>'+esc(phase(n))+'</h3><p>'+esc(tip(n))+'</p>';
- if(n>=221&&n<=360){const t=Math.floor((n-221)/10);h+='<h3>Thema van deze reeks</h3><p>'+esc(THEMES[t])+' (lessen '+(221+t*10)+'–'+(230+t*10)+')</p>'}
+ if(n>=221&&n<=360){const t=Math.floor((n-221)/10);h+='<h3>Thema van deze reeks</h3><p>'+esc(THEMES[t])+' (lessen '+(221+t*10)+'–'+(230+t*10)+')</p><div class="links"><a href="https://lessen.acim.org/nl/chapters/what-is-'+(t+1)+'" target="_blank" rel="noopener">Lees \''+esc(THEMES[t])+'\'</a></div>'}
  const rv=reviewOf(n);
  if(rv){h+='<h3>Deze dag herhaal je</h3>'+rv.map(k=>'<div class="rev"><b>Les '+k+'</b><br>'+(S.ideas[k]?esc(S.ideas[k]):'<small>Nog geen gedachte genoteerd bij deze les.</small>')+(S.notes[k]?'<br><small>Je notitie: '+esc(S.notes[k].slice(0,160))+(S.notes[k].length>160?'…':'')+'</small>':'')+'</div>').join('')}
  h+='<p class="mute" style="font-size:14px;margin-top:10px">Volg altijd de aanwijzingen in je boek; deze tips zijn een samenvatting in eigen woorden.</p>';
  const q=s=>encodeURIComponent(s);
+ h+='<h3>Tekst</h3><div class="links"><a href="https://lessen.acim.org/nl/chapters/lesson-'+n+'" target="_blank" rel="noopener">Les '+n+' op lessen.acim.org</a>'+(n===1?'<a href="https://lessen.acim.org/nl/chapters/wb-intro" target="_blank" rel="noopener">Inleiding op het werkboek</a>':'')+'</div>';
  h+='<h3>Video\'s en uitleg over les '+n+'</h3><div class="links">'
   +'<a href="https://www.youtube.com/results?search_query='+q('Een cursus in wonderen les '+n)+'" target="_blank" rel="noopener">YouTube in het Nederlands</a>'
   +'<a href="https://www.youtube.com/results?search_query='+q('A Course in Miracles lesson '+n)+'" target="_blank" rel="noopener">YouTube in het Engels</a>'
@@ -297,6 +300,8 @@ function render(){
  $('cnt').textContent=c.n;$('cntLast').textContent=c.last?'Laatst om '+c.last:'Nog niet';
  $('fDone').textContent=done;$('fLeft').textContent=365-done;$('fStreak').textContent=streak();
  $('moreBody').innerHTML=moreHTML(n);
+ $('readLink').href=n<=365?'https://lessen.acim.org/nl/chapters/lesson-'+n:'https://lessen.acim.org/nl/chapters/wb-intro';
+ $('readLink').classList.toggle('hide',n>365);
  $('grid').innerHTML=Array.from({length:365},(_,i)=>`<button data-n="${i+1}" class="${S.done[i+1]?'d':''} ${i+1===n?'c':''}" aria-label="Les ${i+1}">${i+1}</button>`).join('');
 }
 $('prev').onclick=()=>{if(S.cur>1){S.cur--;persist();render();$('msg').textContent=''}};
