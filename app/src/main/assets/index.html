@@ -253,6 +253,12 @@ function moreHTML(n){
  h+='<p class="mute" style="font-size:14px;margin-top:10px">Volg altijd de aanwijzingen in je boek; deze tips zijn een samenvatting in eigen woorden.</p>';
  const q=s=>encodeURIComponent(s);
  h+='<h3>Tekst</h3><div class="links"><a href="https://lessen.acim.org/nl/chapters/lesson-'+n+'" target="_blank" rel="noopener">Les '+n+' op lessen.acim.org</a>'+(n===1?'<a href="https://lessen.acim.org/nl/chapters/wb-intro" target="_blank" rel="noopener">Inleiding op het werkboek</a>':'')+'</div>';
+ h+='<h3>Uitleg en interpretatie</h3><div class="links">'
+  +'<a href="https://circleofa-org.translate.goog/workbook-companion/lesson-'+n+'/?_x_tr_sl=en&_x_tr_tl=nl&_x_tr_hl=nl" target="_blank" rel="noopener">Commentaar Circle of Atonement (vertaald naar het Nederlands)</a>'
+  +'<a href="https://circleofa.org/workbook-companion/lesson-'+n+'/" target="_blank" rel="noopener">Hetzelfde commentaar in het Engels</a>'
+  +'<a href="https://www.youtube.com/results?search_query='+q('Tina Spalding A Course in Miracles lesson '+n)+'" target="_blank" rel="noopener">Tina Spalding over les '+n+' (YouTube, Engels)</a>'
+  +'<a href="https://eencursusinwonderen.org/een-cursus-in-wonderen/les-van-de-dag" target="_blank" rel="noopener">Nederlandstalige les van de dag (volgt de kalender)</a></div>'
+  +'<p class="mute" style="font-size:14px">Het commentaar van de Circle of Atonement is van Allen Watson en Robert Perry. De vertaling is automatisch (Google Vertalen).</p>';
  h+='<h3>Video\'s en uitleg over les '+n+'</h3><div class="links">'
   +'<a href="https://www.youtube.com/results?search_query='+q('Een cursus in wonderen les '+n)+'" target="_blank" rel="noopener">YouTube in het Nederlands</a>'
   +'<a href="https://www.youtube.com/results?search_query='+q('A Course in Miracles lesson '+n)+'" target="_blank" rel="noopener">YouTube in het Engels</a>'
