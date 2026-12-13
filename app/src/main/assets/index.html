@@ -82,7 +82,7 @@ details[open] summary::after{content:"−"}
  <section><div class="wrap">
   <h2>Vandaag oefenen</h2>
   <label for="ideaIn">Centrale gedachte van de les</label>
-  <textarea id="ideaIn" rows="2" placeholder="Neem de zin over uit je werkboek"></textarea>
+  <textarea id="ideaIn" rows="2" placeholder="Eigen notatie van de gedachte (de titel verschijnt vanzelf zodra je de les leest)"></textarea>
   <label for="planIn">Wat vraagt de les? (bv. 2× 5 minuten, en elk uur kort herhalen)</label>
   <input id="planIn" placeholder="Oefenschema uit het boek">
   <div class="counter">
@@ -201,7 +201,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const KEY='acim-werkboek-v1';
-const blank=()=>({cur:1,done:{},ideas:{},plans:{},notes:{},count:{},alarms:[{id:1,time:'07:30',label:'Ochtendoefening',on:true},{id:2,time:'21:30',label:'Avondoefening',on:true}],hourly:{on:false,every:60,from:'08:00',to:'21:00'},half:false,updated:0});
+const blank=()=>({cur:1,done:{},ideas:{},titles:{},plans:{},notes:{},count:{},alarms:[{id:1,time:'07:30',label:'Ochtendoefening',on:true},{id:2,time:'21:30',label:'Avondoefening',on:true}],hourly:{on:false,every:60,from:'08:00',to:'21:00'},half:false,updated:0});
 let S=blank();
 try{const l=localStorage.getItem(KEY);if(l)S=Object.assign(blank(),JSON.parse(l))}catch(e){}
 
@@ -244,7 +244,7 @@ function moreHTML(n){
  let h='<h3>'+esc(phase(n))+'</h3><p>'+esc(tip(n))+'</p>';
  if(n>=221&&n<=360){const t=Math.floor((n-221)/10);h+='<h3>Thema van deze reeks</h3><p>'+esc(THEMES[t])+' (lessen '+(221+t*10)+'–'+(230+t*10)+')</p><div class="links"><a href="https://lessen.acim.org/nl/chapters/what-is-'+(t+1)+'" target="_blank" rel="noopener">Lees \''+esc(THEMES[t])+'\'</a></div>'}
  const rv=reviewOf(n);
- if(rv){h+='<h3>Deze dag herhaal je</h3>'+rv.map(k=>'<div class="rev"><b>Les '+k+'</b><br>'+(S.ideas[k]?esc(S.ideas[k]):'<small>Nog geen gedachte genoteerd bij deze les.</small>')+(S.notes[k]?'<br><small>Je notitie: '+esc(S.notes[k].slice(0,160))+(S.notes[k].length>160?'…':'')+'</small>':'')+'</div>').join('')}
+ if(rv){h+='<h3>Deze dag herhaal je</h3>'+rv.map(k=>'<div class="rev"><b>Les '+k+'</b><br>'+((S.ideas[k]||S.titles[k])?esc(S.ideas[k]||S.titles[k]):'<small>Nog geen titel of gedachte bij deze les.</small>')+(S.notes[k]?'<br><small>Je notitie: '+esc(S.notes[k].slice(0,160))+(S.notes[k].length>160?'…':'')+'</small>':'')+'</div>').join('')}
  h+='<p class="mute" style="font-size:14px;margin-top:10px">Volg altijd de aanwijzingen in je boek; deze tips zijn een samenvatting in eigen woorden.</p>';
  const q=s=>encodeURIComponent(s);
  h+='<h3>Tekst</h3><div class="links"><a href="https://lessen.acim.org/nl/chapters/lesson-'+n+'" target="_blank" rel="noopener">Les '+n+' op lessen.acim.org</a>'+(n===1?'<a href="https://lessen.acim.org/nl/chapters/wb-intro" target="_blank" rel="noopener">Inleiding op het werkboek</a>':'')+'</div>';
@@ -286,9 +286,9 @@ function render(){
  const n=S.cur,done=Object.keys(S.done).length;
  $('lesTitle').textContent=n>365?'Werkboek voltooid':'Les '+n;
  $('phase').textContent=phase(n);
- const idea=S.ideas[n]||'';
- $('idea').textContent=idea||'Schrijf hieronder de centrale gedachte van deze les uit je boek over.';
- $('idea').classList.toggle('empty',!idea);
+ const idea=S.ideas[n]||'',shown=idea||S.titles[n]||'';
+ $('idea').textContent=shown||'Schrijf hieronder de centrale gedachte van deze les uit je boek over.';
+ $('idea').classList.toggle('empty',!shown);
  $('stat').textContent=done+' / 365';
  $('bar').firstElementChild.style.width=(done/365*100)+'%';
  const isDone=!!S.done[n];
@@ -315,7 +315,7 @@ $('markDone').onclick=()=>{
  $('msg').textContent=already?'Let op: je deed vandaag al een les. Het werkboek vraagt niet meer dan één les per dag.':'Mooi. Morgen wacht les '+(n+1)+'.';
  persist();render();bell(1);
 };
-$('ideaIn').oninput=e=>{S.ideas[S.cur]=e.target.value;persist();const v=e.target.value;$('idea').textContent=v||'Schrijf hieronder de centrale gedachte van deze les uit je boek over.';$('idea').classList.toggle('empty',!v)};
+$('ideaIn').oninput=e=>{S.ideas[S.cur]=e.target.value;persist();const v=e.target.value||S.titles[S.cur]||'';$('idea').textContent=v||'Schrijf hieronder de centrale gedachte van deze les uit je boek over.';$('idea').classList.toggle('empty',!v)};
 $('planIn').oninput=e=>{S.plans[S.cur]=e.target.value;persist()};
 $('noteIn').oninput=e=>{S.notes[S.cur]=e.target.value;persist()};
 const hm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
@@ -389,6 +389,7 @@ $('bCopy').onclick=async()=>{try{if(NA)NA.copy(JSON.stringify(S));else await nav
 $('bShowImp').onclick=()=>$('imp').classList.toggle('hide');
 $('bImp').onclick=()=>{try{const r=JSON.parse($('impIn').value);if(typeof r.cur!=='number')throw 0;S=Object.assign(blank(),r);persist();render();renderAlarms();$('bMsg').textContent='Teruggezet.'}catch(e){$('bMsg').textContent='Dit lijkt geen geldige reservekopie.'}};
 
+window.onTitles=o=>{let ch=false;for(const k in o){if(o[k]&&S.titles[k]!==o[k]){S.titles[k]=String(o[k]);ch=true}}if(ch){persist();render()}};
 drawPre();tShow();render();renderAlarms();syncNative();
 }
 </script>

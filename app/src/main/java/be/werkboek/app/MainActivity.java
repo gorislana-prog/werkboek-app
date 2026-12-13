@@ -35,6 +35,12 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
                 String sc = u.getScheme();
+                if (ReaderActivity.HOST.equals(u.getHost())) {
+                    Intent r = new Intent(MainActivity.this, ReaderActivity.class);
+                    r.putExtra("url", u.toString());
+                    startActivity(r);
+                    return true;
+                }
                 if ("http".equals(sc) || "https".equals(sc)) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
                     return true;
@@ -52,6 +58,13 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
         Scheduler.scheduleAll(this);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        String t = getSharedPreferences(Scheduler.PREFS, MODE_PRIVATE).getString("titles", "{}");
+        web.evaluateJavascript("window.onTitles&&window.onTitles(" + t + ")", null);
     }
 
     @Override
