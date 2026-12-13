@@ -74,8 +74,42 @@ public class MainActivity extends Activity {
     }
 
     void ensureTitles(int les) {
-        TitleFetcher.ensure(this, les, this::pushTitles);
-        TitleFetcher.ensure(this, les + 1, this::pushTitles);
+        TitleFetcher.ensure(this, les, this::pushTitles, this::fetchViaWebView);
+        TitleFetcher.ensure(this, les + 1, this::pushTitles, this::fetchViaWebView);
+    }
+
+    /** Tweede manier: de lespagina onzichtbaar laden in een echte browserweergave en de titel uitlezen. */
+    void fetchViaWebView(final int les) {
+        runOnUiThread(() -> {
+            if (TitleFetcher.has(this, les)) { pushTitles(); return; }
+            final WebView hidden = new WebView(this);
+            hidden.getSettings().setJavaScriptEnabled(true);
+            hidden.getSettings().setDomStorageEnabled(true);
+            final boolean[] done = {false};
+            hidden.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    if (done[0]) return;
+                    view.evaluateJavascript(ReaderActivity.TITLE_JS, value -> {
+                        try {
+                            String t = TitleFetcher.cleanTitle(new org.json.JSONArray("[" + value + "]").getString(0));
+                            if (!t.isEmpty()) {
+                                done[0] = true;
+                                TitleFetcher.save(MainActivity.this, les, t);
+                                TitleFetcher.status(MainActivity.this, "ok");
+                                pushTitles();
+                                hidden.destroy();
+                            } else {
+                                TitleFetcher.status(MainActivity.this, "Titel niet gevonden op de pagina");
+                            }
+                        } catch (Exception e) {
+                            TitleFetcher.status(MainActivity.this, "Fout bij uitlezen: " + e.getMessage());
+                        }
+                    });
+                }
+            });
+            hidden.loadUrl("https://" + ReaderActivity.HOST + "/nl/chapters/lesson-" + les);
+        });
     }
 
     @Override

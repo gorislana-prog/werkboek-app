@@ -45,14 +45,28 @@ public class TitleFetcher {
         } catch (Exception ignored) { }
     }
 
-    static void ensure(final Context c, final int les, final Runnable done) {
-        if (les < 1 || les > 365 || has(c, les)) return;
+    static void status(Context c, String st) {
+        c.getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE).edit().putString("titleStatus", st).apply();
+    }
+
+    interface Fallback { void run(int les); }
+
+    static void ensure(final Context c, final int les, final Runnable done) { ensure(c, les, done, null); }
+
+    static void ensure(final Context c, final int les, final Runnable done, final Fallback fb) {
+        if (les < 1 || les > 365) return;
+        if (has(c, les)) { if (done != null) done.run(); return; }
         synchronized (busy) { if (!busy.add(les)) return; }
         new Thread(() -> {
             try {
                 HttpURLConnection con = (HttpURLConnection) new URL("https://" + ReaderActivity.HOST + "/nl/chapters/lesson-" + les).openConnection();
                 con.setConnectTimeout(10000);
                 con.setReadTimeout(15000);
+                con.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36");
+                con.setRequestProperty("Accept", "text/html");
+                con.setRequestProperty("Accept-Language", "nl");
+                int code = con.getResponseCode();
+                if (code != 200) throw new Exception("HTTP " + code);
                 StringBuilder sb = new StringBuilder();
                 try (BufferedReader r = new BufferedReader(new InputStreamReader(con.getInputStream(), "UTF-8"))) {
                     String line;
@@ -69,11 +83,13 @@ public class TitleFetcher {
                     if (m.find()) t = m.group(1);
                 }
                 String clean = cleanTitle(t);
-                if (!clean.isEmpty()) {
-                    save(c, les, clean);
-                    if (done != null) done.run();
-                }
-            } catch (Exception ignored) {
+                if (clean.isEmpty()) throw new Exception("geen titel in pagina");
+                save(c, les, clean);
+                status(c, "ok");
+                if (done != null) done.run();
+            } catch (Exception e) {
+                status(c, "Direct ophalen mislukt (" + e.getMessage() + "), probeer via browser");
+                if (fb != null) fb.run(les);
             } finally {
                 synchronized (busy) { busy.remove(les); }
             }

@@ -23,6 +23,8 @@ import java.util.regex.Pattern;
 /** Toont de officiële lespagina van lessen.acim.org in de app, met bronvermelding. */
 public class ReaderActivity extends Activity {
     static final String HOST = "lessen.acim.org";
+    static final String TITLE_JS = "(function(){var m=document.querySelector('meta[property=\"og:title\"]');var t=m&&m.content;"
+            + "if(!t||/^\\s*les\\s*\\d+\\s*$/i.test(t)){var h=document.querySelector('h2');t=h&&h.innerText;}return (t||'').trim();})()";
     private WebView web;
 
     @Override
@@ -71,7 +73,7 @@ public class ReaderActivity extends Activity {
                 final int les = lessonOf(url);
                 if (les < 1) return;
                 view.evaluateJavascript(
-                        "(function(){var m=document.querySelector('meta[property=\"og:title\"]');var t=m&&m.content;if(!t){var h=document.querySelector('h2');t=h&&h.innerText;}return (t||'').trim();})()",
+                        TITLE_JS,
                         value -> saveTitle(les, value));
             }
         });

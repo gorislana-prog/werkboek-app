@@ -20,6 +20,16 @@ public class Bridge {
     }
 
     @JavascriptInterface
+    public String getTitles() {
+        return act.getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE).getString("titles", "{}");
+    }
+
+    @JavascriptInterface
+    public String titleStatus() {
+        return act.getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE).getString("titleStatus", "");
+    }
+
+    @JavascriptInterface
     public void startTimer(int seconds) { Scheduler.setTimer(act, seconds); }
 
     @JavascriptInterface
