@@ -98,16 +98,18 @@ public class Notify {
                 .setCategory(isAlarm ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER);
 
         if (isAlarm) {
-            Intent full = new Intent(c, AlarmActivity.class);
-            full.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
-            full.putExtra("label", title);
-            full.putExtra("sound", sound);
-            full.putExtra("notifId", id);
-            PendingIntent fpi = PendingIntent.getActivity(c, 2, full,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            b.setFullScreenIntent(fpi, true);
-            b.setContentIntent(fpi);
-            b.setOngoing(true);
+            Intent done = new Intent(c, AlarmReceiver.class);
+            done.setAction("be.werkboek.app.DONE");
+            done.putExtra("notifId", id);
+            Intent later = new Intent(c, AlarmReceiver.class);
+            later.setAction("be.werkboek.app.SNOOZE");
+            later.putExtra("notifId", id);
+            later.putExtra("label", title);
+            later.putExtra("sound", sound);
+            b.addAction(new Notification.Action.Builder(null, "Gedaan",
+                    PendingIntent.getBroadcast(c, id * 2, done, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
+            b.addAction(new Notification.Action.Builder(null, "Over 10 min",
+                    PendingIntent.getBroadcast(c, id * 2 + 1, later, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
         }
 
         Notification n = b.build();
