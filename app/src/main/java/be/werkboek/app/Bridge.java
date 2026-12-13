@@ -16,6 +16,7 @@ public class Bridge {
         act.getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE)
                 .edit().putString("schedule", json).apply();
         Scheduler.scheduleAll(act);
+        try { act.ensureTitles(new org.json.JSONObject(json).optInt("les", 0)); } catch (Exception ignored) { }
     }
 
     @JavascriptInterface

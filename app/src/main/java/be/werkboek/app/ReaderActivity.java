@@ -1,9 +1,7 @@
 package be.werkboek.app;
 
 import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -18,7 +16,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import org.json.JSONArray;
-import org.json.JSONObject;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -74,7 +71,7 @@ public class ReaderActivity extends Activity {
                 final int les = lessonOf(url);
                 if (les < 1) return;
                 view.evaluateJavascript(
-                        "(function(){var h=document.querySelector('h1');var t=(h&&h.innerText)||document.title||'';return t.trim();})()",
+                        "(function(){var m=document.querySelector('meta[property=\"og:title\"]');var t=m&&m.content;if(!t){var h=document.querySelector('h2');t=h&&h.innerText;}return (t||'').trim();})()",
                         value -> saveTitle(les, value));
             }
         });
@@ -92,15 +89,7 @@ public class ReaderActivity extends Activity {
 
     private void saveTitle(int les, String jsValue) {
         try {
-            String t = new JSONArray("[" + jsValue + "]").getString(0);
-            int bar = t.indexOf(" | ");
-            if (bar > 0) t = t.substring(0, bar);
-            t = t.replaceFirst("^(Les|Lesson)\\s*\\d+\\s*[:.\\-–]?\\s*", "").trim();
-            if (t.isEmpty() || t.length() > 400) return;
-            SharedPreferences p = getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE);
-            JSONObject o = new JSONObject(p.getString("titles", "{}"));
-            o.put(String.valueOf(les), t);
-            p.edit().putString("titles", o.toString()).apply();
+            TitleFetcher.save(this, les, TitleFetcher.cleanTitle(new JSONArray("[" + jsValue + "]").getString(0)));
         } catch (Exception ignored) { }
     }
 

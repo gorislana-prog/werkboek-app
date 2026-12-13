@@ -63,8 +63,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        String t = getSharedPreferences(Scheduler.PREFS, MODE_PRIVATE).getString("titles", "{}");
-        web.evaluateJavascript("window.onTitles&&window.onTitles(" + t + ")", null);
+        pushTitles();
+    }
+
+    void pushTitles() {
+        runOnUiThread(() -> {
+            String t = getSharedPreferences(Scheduler.PREFS, MODE_PRIVATE).getString("titles", "{}");
+            web.evaluateJavascript("window.onTitles&&window.onTitles(" + t + ")", null);
+        });
+    }
+
+    void ensureTitles(int les) {
+        TitleFetcher.ensure(this, les, this::pushTitles);
+        TitleFetcher.ensure(this, les + 1, this::pushTitles);
     }
 
     @Override
