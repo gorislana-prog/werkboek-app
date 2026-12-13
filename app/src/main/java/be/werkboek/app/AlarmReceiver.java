@@ -16,7 +16,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
         String type = intent.getStringExtra("type");
         String label = intent.getStringExtra("label");
-        Notify.show(c, type == null ? "alarm" : type, label == null ? "Tijd om te oefenen" : label);
+        Notify.show(c, type == null ? "alarm" : type, label == null ? "Tijd om te oefenen" : label, intent.getBooleanExtra("sound", true));
         if (!"timer".equals(type)) Scheduler.scheduleAll(c);
     }
 }

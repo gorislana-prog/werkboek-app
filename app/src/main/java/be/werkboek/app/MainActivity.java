@@ -58,6 +58,21 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
         Scheduler.scheduleAll(this);
+        askFullScreen();
+    }
+
+    private void askFullScreen() {
+        if (Build.VERSION.SDK_INT < 34) return;
+        android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+        if (nm == null || nm.canUseFullScreenIntent()) return;
+        android.content.SharedPreferences p = getSharedPreferences(Scheduler.PREFS, MODE_PRIVATE);
+        if (p.getBoolean("askedFullScreen", false)) return;
+        p.edit().putBoolean("askedFullScreen", true).apply();
+        android.widget.Toast.makeText(this, "Sta meldingen op volledig scherm toe, zodat wekkers op je scherm verschijnen.", android.widget.Toast.LENGTH_LONG).show();
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Exception ignored) { }
     }
 
     @Override

@@ -14,12 +14,15 @@ import java.util.Calendar;
 /** Plant de wekkers, de herinneringen doorheen de dag en de timer met AlarmManager. */
 public class Scheduler {
     static final String PREFS = "werkboek";
-    static final int ALARM_BASE = 1000, MAX_ALARMS = 40, HOURLY = 2000, TIMER = 3000;
+    static final int ALARM_BASE = 1000, MAX_ALARMS = 40, HOURLY = 2000, TIMER = 3000, SNOOZE = 4000;
 
-    static PendingIntent pi(Context c, int code, String type, String label) {
+    static PendingIntent pi(Context c, int code, String type, String label) { return pi(c, code, type, label, true); }
+
+    static PendingIntent pi(Context c, int code, String type, String label, boolean sound) {
         Intent i = new Intent(c, AlarmReceiver.class);
         i.putExtra("type", type);
         i.putExtra("label", label);
+        i.putExtra("sound", sound);
         return PendingIntent.getBroadcast(c, code, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
@@ -45,7 +48,7 @@ public class Scheduler {
                     long when = nextAt(m);
                     String label = a.optString("label", "");
                     if (label.isEmpty()) label = "Tijd om te oefenen";
-                    PendingIntent p = pi(c, ALARM_BASE + k, "alarm", label);
+                    PendingIntent p = pi(c, ALARM_BASE + k, "alarm", label, a.optBoolean("sound", true));
                     if (canExact(am)) {
                         Intent open = new Intent(c, MainActivity.class);
                         PendingIntent show = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE);
@@ -58,7 +61,7 @@ public class Scheduler {
             JSONObject h = o.optJSONObject("hourly");
             if (h != null && h.optBoolean("on", false)) {
                 long when = nextHourly(h.optInt("every", 60), toMin(h.optString("from", "08:00")), toMin(h.optString("to", "21:00")));
-                PendingIntent p = pi(c, HOURLY, "hourly", "Herhaal de gedachte van vandaag");
+                PendingIntent p = pi(c, HOURLY, "hourly", "Herhaal de gedachte van vandaag", h.optBoolean("sound", true));
                 if (canExact(am)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
                 else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
             }
@@ -107,6 +110,14 @@ public class Scheduler {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         long when = System.currentTimeMillis() + seconds * 1000L;
         PendingIntent p = pi(c, TIMER, "timer", "De meditatietijd is om");
+        if (canExact(am)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
+        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
+    }
+
+    static void snooze(Context c, String label, boolean sound) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        long when = System.currentTimeMillis() + 10 * 60 * 1000L;
+        PendingIntent p = pi(c, SNOOZE, "alarm", label == null ? "Tijd om te oefenen" : label, sound);
         if (canExact(am)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, p);
     }

@@ -13,7 +13,7 @@ import android.net.Uri;
 import org.json.JSONObject;
 
 public class Notify {
-    static final String CH_ALARM = "wekker", CH_REMIND = "herinnering", CH_TIMER = "timer";
+    static final String CH_ALARM = "wekker", CH_ALARM_STIL = "wekker_stil", CH_REMIND = "herinnering", CH_REMIND_STIL = "herinnering_stil", CH_TIMER = "timer";
 
     static void createChannels(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
@@ -41,12 +41,26 @@ public class Notify {
         t.setSound(tone, notifAttr);
         t.enableVibration(true);
 
+        NotificationChannel as = new NotificationChannel(CH_ALARM_STIL, "Wekkers zonder geluid", NotificationManager.IMPORTANCE_HIGH);
+        as.setDescription("Wekkers die alleen op het scherm verschijnen");
+        as.setSound(null, null);
+        as.enableVibration(false);
+
+        NotificationChannel rs = new NotificationChannel(CH_REMIND_STIL, "Herinneringen zonder geluid", NotificationManager.IMPORTANCE_HIGH);
+        rs.setDescription("Herinneringen die alleen op het scherm verschijnen");
+        rs.setSound(null, null);
+        rs.enableVibration(false);
+
+        nm.createNotificationChannel(as);
+        nm.createNotificationChannel(rs);
         nm.createNotificationChannel(a);
         nm.createNotificationChannel(r);
         nm.createNotificationChannel(t);
     }
 
-    static void show(Context c, String type, String title) {
+    static void show(Context c, String type, String title) { show(c, type, title, true); }
+
+    static void show(Context c, String type, String title, boolean sound) {
         createChannels(c);
         String body = "";
         try {
@@ -55,11 +69,20 @@ public class Notify {
                 JSONObject o = new JSONObject(raw);
                 String idea = o.optString("idea", "");
                 int les = o.optInt("les", 0);
+                if (idea.isEmpty() && les > 0) {
+                    JSONObject t = new JSONObject(c.getSharedPreferences(Scheduler.PREFS, Context.MODE_PRIVATE).getString("titles", "{}"));
+                    idea = t.optString(String.valueOf(les), "");
+                }
                 body = (les > 0 ? "Les " + les : "") + (idea.isEmpty() ? "" : ": " + idea);
             }
         } catch (Exception ignored) { }
 
-        String ch = "timer".equals(type) ? CH_TIMER : "hourly".equals(type) ? CH_REMIND : CH_ALARM;
+        boolean isAlarm = !"timer".equals(type) && !"hourly".equals(type);
+        String ch = "timer".equals(type) ? CH_TIMER
+                : "hourly".equals(type) ? (sound ? CH_REMIND : CH_REMIND_STIL)
+                : (sound ? CH_ALARM : CH_ALARM_STIL);
+        int id = "timer".equals(type) ? 3 : "hourly".equals(type) ? 2 : (int) (System.currentTimeMillis() % 100000) + 10;
+
         Intent open = new Intent(c, MainActivity.class);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(c, 1, open,
@@ -72,10 +95,25 @@ public class Notify {
                 .setStyle(new Notification.BigTextStyle().bigText(body))
                 .setContentIntent(pi)
                 .setAutoCancel(true)
-                .setCategory(CH_ALARM.equals(ch) ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER);
-        int id = "timer".equals(type) ? 3 : "hourly".equals(type) ? 2 : (int) (System.currentTimeMillis() % 100000) + 10;
+                .setCategory(isAlarm ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER);
+
+        if (isAlarm) {
+            Intent full = new Intent(c, AlarmActivity.class);
+            full.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+            full.putExtra("label", title);
+            full.putExtra("sound", sound);
+            full.putExtra("notifId", id);
+            PendingIntent fpi = PendingIntent.getActivity(c, 2, full,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            b.setFullScreenIntent(fpi, true);
+            b.setContentIntent(fpi);
+            b.setOngoing(true);
+        }
+
+        Notification n = b.build();
+        if (isAlarm && sound) n.flags |= Notification.FLAG_INSISTENT;
         try {
-            c.getSystemService(NotificationManager.class).notify(id, b.build());
+            c.getSystemService(NotificationManager.class).notify(id, n);
         } catch (SecurityException ignored) { }
     }
 }

@@ -136,6 +136,8 @@ details[open] summary::after{content:"−"}
 .sw{width:52px;height:30px;min-height:30px;border-radius:30px;padding:0;position:relative;background:var(--line)}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
 .sw.on{background:var(--done)}.sw.on::after{left:25px}
+.snd{min-height:32px;padding:0 10px;font-size:13px;margin-top:4px;border-radius:20px}
+.snd.on{background:var(--done);border-color:var(--done);color:#fff}
 .note{background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;margin-top:14px}
 </style>
 <div id="tab-wekkers" class="hide">
@@ -154,9 +156,10 @@ details[open] summary::after{content:"−"}
   <div class="row"><button class="sw" id="hOn" aria-label="Herinnering aan of uit"></button><span>Elke</span>
    <select id="hEvery" style="min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px">
     <option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>uur</option><option value="120">2 uur</option></select></div>
+  <div class="row" style="margin-top:10px"><button class="sw" id="hSnd" aria-label="Geluid aan of uit"></button><span>Met geluid</span></div>
   <div class="row" style="margin-top:10px"><span>van</span><input id="hFrom" type="time" value="08:00" style="width:120px" aria-label="Vanaf"><span>tot</span><input id="hTo" type="time" value="21:00" style="width:120px" aria-label="Tot"></div>
   <button id="testBell" style="margin-top:14px">Bel testen</button>
-  <div class="note" id="aNote">Wekkers en herinneringen komen als melding met geluid, ook als de app dicht is. Sta meldingen toe als je telefoon erom vraagt.</div>
+  <div class="note" id="aNote">Wekkers verschijnen schermvullend op je telefoon, ook als de app dicht is of je scherm vergrendeld is. Per wekker kies je of er geluid bij is. Sta meldingen (ook op volledig scherm) toe als je telefoon erom vraagt.</div>
  </div></section>
 </div>
 
@@ -366,36 +369,38 @@ setInterval(()=>{
 
 /* wekkers */
 function renderAlarms(){
- $('alarms').innerHTML=S.alarms.length?S.alarms.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(a=>`<div class="alarm"><span class="t">${esc(a.time)}</span><span class="l">${esc(a.label||'Oefenen')}</span><button class="sw ${a.on?'on':''}" data-sw="${a.id}" aria-label="Aan of uit"></button><button data-del="${a.id}" aria-label="Verwijderen">✕</button></div>`).join(''):'<p class="mute">Nog geen wekkers.</p>';
- $('hOn').classList.toggle('on',S.hourly.on);$('hEvery').value=S.hourly.every;$('hFrom').value=S.hourly.from;$('hTo').value=S.hourly.to;$('tHalf').checked=!!S.half;
+ $('alarms').innerHTML=S.alarms.length?S.alarms.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(a=>`<div class="alarm"><span class="t">${esc(a.time)}</span><span class="l">${esc(a.label||'Oefenen')}<br><button class="snd ${a.sound!==false?'on':''}" data-snd="${a.id}">${a.sound!==false?'Met geluid':'Zonder geluid'}</button></span><button class="sw ${a.on?'on':''}" data-sw="${a.id}" aria-label="Aan of uit"></button><button data-del="${a.id}" aria-label="Verwijderen">✕</button></div>`).join(''):'<p class="mute">Nog geen wekkers.</p>';
+ $('hOn').classList.toggle('on',S.hourly.on);$('hSnd').classList.toggle('on',S.hourly.sound!==false);$('hEvery').value=S.hourly.every;$('hFrom').value=S.hourly.from;$('hTo').value=S.hourly.to;$('tHalf').checked=!!S.half;
 }
-$('alarms').onclick=e=>{const s=e.target.closest('[data-sw]'),d=e.target.closest('[data-del]');
+$('alarms').onclick=e=>{const s=e.target.closest('[data-sw]'),d=e.target.closest('[data-del]'),so=e.target.closest('[data-snd]');
+ if(so){const a=S.alarms.find(x=>x.id==so.dataset.snd);a.sound=a.sound===false}
  if(s){const a=S.alarms.find(x=>x.id==s.dataset.sw);a.on=!a.on}
  if(d){S.alarms=S.alarms.filter(x=>x.id!=d.dataset.del)}
  persist();renderAlarms()};
-$('aAdd').onclick=()=>{const t=$('aTime').value;if(!t)return;ac();S.alarms.push({id:Date.now(),time:t,label:$('aLabel').value.trim(),on:true});$('aLabel').value='';persist();renderAlarms()};
+$('aAdd').onclick=()=>{const t=$('aTime').value;if(!t)return;ac();S.alarms.push({id:Date.now(),time:t,label:$('aLabel').value.trim(),on:true,sound:true});$('aLabel').value='';persist();renderAlarms()};
 $('hOn').onclick=()=>{ac();S.hourly.on=!S.hourly.on;persist();renderAlarms()};
+$('hSnd').onclick=()=>{S.hourly.sound=S.hourly.sound===false;persist();renderAlarms()};
 $('hEvery').onchange=e=>{S.hourly.every=+e.target.value;persist()};
 $('hFrom').onchange=e=>{S.hourly.from=e.target.value;persist()};
 $('hTo').onchange=e=>{S.hourly.to=e.target.value;persist()};
 $('testBell').onclick=()=>bell(1);
 
 let rInt=null,fired={},snoozeAt=0;
-function ring(what,title,loop){
+function ring(what,title,loop,snd=true){
  $('rWhat').textContent=what;$('rTitle').textContent=title;
  $('rIdea').textContent=S.ideas[S.cur]||('Les '+S.cur);
  $('ringing').classList.remove('hide');
- bell(loop?2:1);clearInterval(rInt);
- if(loop)rInt=setInterval(()=>bell(2),6000);
+ clearInterval(rInt);
+ if(snd){bell(loop?2:1);if(loop)rInt=setInterval(()=>bell(2),6000)}
 }
 $('rStop').onclick=()=>{clearInterval(rInt);$('ringing').classList.add('hide')};
 $('rSnooze').onclick=()=>{clearInterval(rInt);$('ringing').classList.add('hide');snoozeAt=Date.now()+600000};
 if(!NA)setInterval(()=>{
  const t=hm(),d=today(),now=new Date();
- S.alarms.forEach(a=>{const k=d+a.id;if(a.on&&a.time===t&&!fired[k]){fired[k]=1;ring(a.time,a.label||'Tijd om te oefenen',true)}});
+ S.alarms.forEach(a=>{const k=d+a.id;if(a.on&&a.time===t&&!fired[k]){fired[k]=1;ring(a.time,a.label||'Tijd om te oefenen',true,a.sound!==false)}});
  if(snoozeAt&&Date.now()>=snoozeAt){snoozeAt=0;ring('Uitgesteld','Tijd om te oefenen',true)}
  const h=S.hourly;
- if(h.on&&t>=h.from&&t<=h.to){const mins=now.getHours()*60+now.getMinutes();const k='h'+d+mins;if(mins%h.every===0&&!fired[k]){fired[k]=1;ring('Herinnering','Herhaal de gedachte van vandaag',false)}}
+ if(h.on&&t>=h.from&&t<=h.to){const mins=now.getHours()*60+now.getMinutes();const k='h'+d+mins;if(mins%h.every===0&&!fired[k]){fired[k]=1;ring('Herinnering','Herhaal de gedachte van vandaag',false,h.sound!==false)}}
 },10000);
 
 /* reservekopie */
